@@ -32,9 +32,17 @@ the UI thread.
 
 Google API connections prefer IPv4 before falling back to IPv6. This avoids
 long watcher stalls on networks that advertise IPv6 DNS records but cannot
-actually route IPv6 traffic. Repeated failures during one uninterrupted outage
-are logged but produce only one user notification; a successful poll resets the
-notification guard.
+actually route IPv6 traffic. Polling continues at the configured interval after
+failures. The first two consecutive failures are logged as warnings without a
+notification; the third failure can notify. Each uninterrupted outage produces
+at most one notification, and notifications are at least 30 minutes apart per
+app session, including across successful polls. A successful poll silently
+resets the failure streak, without resetting the notification cooldown.
+
+Failure notifications distinguish DNS resolution and connection failures from
+other Calendar failures using fixed recovery text. Provider exception messages
+are never shown or logged. Logs include the exception type and failure count;
+a successful poll after failures logs recovery. Recording remains available.
 
 ## Behavior Notes
 

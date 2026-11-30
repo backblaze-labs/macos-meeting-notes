@@ -381,6 +381,16 @@ fields contain at least one of:
 
 **REQ-F1-07** The watcher MUST run on a background thread and MUST NOT block the tray menu or any UI interaction.
 
+**REQ-F1-08** Calendar polling MUST continue after a failed poll and MUST NOT
+notify before three consecutive failures. Each uninterrupted outage MUST
+produce at most one notification, with at least 30 minutes between notifications
+per app session, including across recoveries. A successful poll MUST silently
+reset the failure streak while retaining the notification cooldown. DNS and
+connection failures MUST offer fixed network recovery hints; other failures
+MUST offer a Calendar configuration/authorization hint. Logs and notifications
+MUST NOT expose provider exception messages. Disabling Calendar MUST suppress
+failure notifications.
+
 ### F2: Pre-Meeting Notification
 
 **REQ-F2-01** When a meeting is detected (per REQ-F1-04) that starts within `NOTIFY_MINUTES_BEFORE` minutes, the application MUST send a macOS User Notification with:

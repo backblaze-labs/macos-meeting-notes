@@ -677,7 +677,10 @@ successful transcripts stay terminal.
   headings and other non-transcript content remain separate. Confirmation and
   relabeling also join adjacent labels mapped to the same person.
 - Calendar watching uses all accessible calendars by default; set
-  `GOOGLE_CALENDAR_ID` to a specific ID to narrow it.
+  `GOOGLE_CALENDAR_ID` to a specific ID to narrow it. Temporary polling failures
+  retry silently; three consecutive failures can show a recovery hint. Alerts
+  appear once per uninterrupted outage and at most once every 30 minutes per
+  app session, even when connectivity comes and goes.
 - Local transcription requires native arm64 macOS on Apple Silicon with Metal.
   Intel and translated x86_64 processes cannot run this backend. Recording
   remains available under the existing setup contract; cloud transcription

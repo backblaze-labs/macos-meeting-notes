@@ -122,6 +122,10 @@ Notifications are reserved for failures and requests for user input, such as
 speaker review or recording reminders. Successful recording saves, screenshots,
 audio mode changes, and Notes generation update the app silently. The explicit
 Test Notification action remains available for checking delivery.
+Calendar polling alerts require three consecutive failed polls. Each outage
+produces at most one alert, with at least 30 minutes between alerts per app
+session even after recovery. DNS and connection failures show network recovery
+hints; polling retries automatically and recovery is silent.
 
 
 ### Cancel an active recording
