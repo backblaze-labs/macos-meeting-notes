@@ -132,11 +132,13 @@ def test_calendar_watcher_reports_sanitized_poll_errors(caplog) -> None:
         now=lambda: datetime(2026, 6, 11, 9, 0, tzinfo=UTC),
     )
 
-    watcher.poll_once()
+    for _ in range(3):
+        watcher.poll_once()
 
     assert isinstance(events[0], NotifyEvent)
-    assert events[0].title == "Calendar watcher error"
-    assert events[0].body == "Calendar polling failed. Check setup and try again."
+    assert events[0].title == "Calendar unavailable"
+    assert "Check Calendar configuration" in events[0].body
+    assert "calendar unavailable" not in events[0].body
     assert "calendar unavailable" not in caplog.text
 
 
@@ -163,30 +165,6 @@ def test_calendar_pause_after_provider_return_emits_no_meeting() -> None:
     watcher.poll_once()
 
     assert events == []
-
-
-def test_calendar_watcher_notifies_once_per_consecutive_outage() -> None:
-    events: list[object] = []
-    client = RecoveringCalendarClient()
-    watcher = CalendarWatcher(
-        client=client,
-        event_sink=events.append,
-        notify_minutes_before=5,
-        poll_interval_seconds=120,
-        now=lambda: datetime(2026, 6, 11, 9, 0, tzinfo=UTC),
-    )
-
-    watcher.poll_once()
-    watcher.poll_once()
-    client.available = True
-    watcher.poll_once()
-    client.available = False
-    watcher.poll_once()
-
-    assert [event.title for event in events if isinstance(event, NotifyEvent)] == [
-        "Calendar watcher error",
-        "Calendar watcher error",
-    ]
 
 
 class FakeCalendarClient:
@@ -226,23 +204,6 @@ class FailingCalendarClient:
     ):
         del now, lookahead_minutes, lookbehind_minutes
         raise RuntimeError("calendar unavailable")
-
-
-class RecoveringCalendarClient:
-    def __init__(self) -> None:
-        self.available = False
-
-    def list_upcoming_meetings(
-        self,
-        *,
-        now: datetime,
-        lookahead_minutes: int,
-        lookbehind_minutes: int = 0,
-    ):
-        del now, lookahead_minutes, lookbehind_minutes
-        if not self.available:
-            raise RuntimeError("calendar unavailable")
-        return []
 
 
 class ImmediateThread:

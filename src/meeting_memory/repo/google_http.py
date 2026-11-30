@@ -82,3 +82,21 @@ def authorized_google_http(credentials) -> AuthorizedHttp:
 
 def _ipv4_first(addresses: list[tuple]) -> list[tuple]:
     return sorted(addresses, key=lambda address: address[0] != socket.AF_INET)
+
+
+def calendar_poll_error_body(error: Exception) -> str:
+    """Map transport failures to fixed recovery text without provider details."""
+    if isinstance(error, (httplib2.ServerNotFoundError, socket.gaierror)):
+        return (
+            "Cannot resolve the Google Calendar server (DNS). "
+            "Check your internet connection or VPN. Meeting Memory will retry automatically."
+        )
+    if isinstance(error, OSError):
+        return (
+            "Cannot connect to Google Calendar. Check your internet connection or VPN. "
+            "Meeting Memory will retry automatically."
+        )
+    return (
+        "Calendar could not be refreshed. Check Calendar configuration and authorization "
+        "if this continues. Meeting Memory will retry automatically."
+    )

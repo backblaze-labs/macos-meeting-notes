@@ -10,11 +10,15 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from meeting_memory.repo.google_http import calendar_poll_error_body
 from meeting_memory.types.egress import EgressPaused
 from meeting_memory.types.events import MeetingDetected, NotifyEvent
 from meeting_memory.types.meeting import CalendarMeeting
 
 logger = logging.getLogger(__name__)
+
+POLL_FAILURE_THRESHOLD = 3
+POLL_NOTIFICATION_COOLDOWN_SECONDS = 30 * 60
 
 
 class CalendarClient(Protocol):
@@ -42,10 +46,13 @@ class CalendarWatcher:
     sleeper: Callable[[float], None] = time.sleep
     thread_factory: ThreadFactory = threading.Thread
     enabled: Callable[[], bool] = lambda: True
+    monotonic: Callable[[], float] = time.monotonic
 
     def __post_init__(self) -> None:
         self._seen_event_ids: set[str] = set()
-        self._poll_failed = False
+        self._consecutive_failures = 0
+        self._outage_notified = False
+        self._last_failure_notification: float | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -76,18 +83,13 @@ class CalendarWatcher:
         except EgressPaused:
             return
         except Exception as exc:
-            logger.error("Calendar watcher poll failed error_type=%s", type(exc).__name__)
-            if not self._poll_failed:
-                self.event_sink(
-                    NotifyEvent(
-                        title="Calendar watcher error",
-                        body="Calendar polling failed. Check setup and try again.",
-                    )
-                )
-            self._poll_failed = True
+            self._report_poll_failure(exc)
             return
 
-        self._poll_failed = False
+        if self._consecutive_failures:
+            logger.info("Calendar polling recovered")
+        self._consecutive_failures = 0
+        self._outage_notified = False
 
         schedule_until = now + timedelta(minutes=2)
         for meeting in meetings:
@@ -101,6 +103,31 @@ class CalendarWatcher:
                 self._emit_meeting_detected(meeting)
             else:
                 self._schedule_meeting_detected(meeting, notify_at)
+
+    def _report_poll_failure(self, error: Exception) -> None:
+        if not self.enabled() or self._stop.is_set():
+            return
+        self._consecutive_failures += 1
+        persistent = self._consecutive_failures >= POLL_FAILURE_THRESHOLD
+        logger.log(
+            logging.ERROR if persistent else logging.WARNING,
+            "Calendar watcher poll failed error_type=%s consecutive_failures=%d",
+            type(error).__name__,
+            self._consecutive_failures,
+        )
+        elapsed = self.monotonic()
+        if not persistent or self._outage_notified:
+            return
+        if (
+            self._last_failure_notification is not None
+            and elapsed - self._last_failure_notification < POLL_NOTIFICATION_COOLDOWN_SECONDS
+        ):
+            return
+        self.event_sink(
+            NotifyEvent(title="Calendar unavailable", body=calendar_poll_error_body(error))
+        )
+        self._outage_notified = True
+        self._last_failure_notification = elapsed
 
     def _schedule_meeting_detected(self, meeting: CalendarMeeting, notify_at: datetime) -> None:
         thread = self.thread_factory(
