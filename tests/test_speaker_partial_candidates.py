@@ -40,6 +40,7 @@ def test_email_only_attendee_is_local_and_blocks_only_elimination(monkeypatch, s
     request = client.identify.call_args.args[0]
     assert tuple(p.name for p in request.people) == ("Alex", "Casey")
     assert "@" not in repr(request) and not request.allow_elimination
+    assert loaded.elimination_candidates == ()
     assert loaded.speaker_candidates == state.speaker_candidates
 
 
@@ -53,6 +54,7 @@ def test_historical_email_candidate_uses_exact_local_roster_alias(monkeypatch, s
     assert loaded.speaker_suggestions == {"B": "Casey"}
     assert tuple(p.name for p in client.identify.call_args.args[0].people) == ("Alex", "Casey")
     assert client.identify.call_args.args[0].allow_elimination
+    assert loaded.elimination_candidates == ("Alex", "Casey")
     assert loaded.speaker_candidates == state.speaker_candidates  # Keep local review identity.
 
 

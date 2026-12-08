@@ -242,7 +242,7 @@ notes.md
 ```
 
 `transcript.md` always exists as the local metadata stub. `notes.md` appears
-after transcription, speaker review, and optional Anthropic Notes generation.
+after transcription, automatic or manual speaker confirmation, and optional Anthropic Notes generation.
 
 For a fuller checklist, use [manual-validation.md](manual-validation.md).
 

@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from pathlib import Path
 
-from meeting_memory.service.speaker_suggestions import review_identity
+from meeting_memory.service.speaker_suggestions import automatic_speaker_aliases, review_identity
 from meeting_memory.service.transcript_review import load_speaker_review
 from meeting_memory.types.events import NotifyEvent, SpeakerReviewReady
 from meeting_memory.types.meeting import MeetingRef
 from meeting_memory.types.transcript import SpeakerReviewState
 from meeting_memory.ui.speaker_review import SpeakerReviewActions, open_speaker_review_window
+
+LOGGER = logging.getLogger(__name__)
 
 
 class SpeakerReviewFlow:
@@ -27,6 +30,9 @@ class SpeakerReviewFlow:
         """Start proposals after transcription, before offering Review Speakers."""
         self._prepared.pop(meeting.directory, None)
         self._start(meeting.directory, meeting.calendar_title)
+
+    def is_preparing(self, path: Path) -> bool:
+        return path in self._pending
 
     def open(self, path: Path) -> None:
         self._open_requested.add(path)
@@ -91,8 +97,20 @@ class SpeakerReviewFlow:
                 state,
                 speaker_suggestions={},
                 speaker_evidence={},
+                elimination_candidates=(),
                 suggestion_message="Notes is paused. Assign names manually.",
             )
+        if event.calendar_title is not None and state.speaker_status == "confirmed":
+            self._open_requested.discard(path)
+            self._refresh()
+            return True
+        if event.calendar_title is not None:
+            aliases = automatic_speaker_aliases(state)
+            if aliases is not None:
+                self._open_requested.discard(path)
+                self._complete_automatically(path, aliases, event.calendar_title)
+                self._refresh()
+                return True
         if path not in self._open_requested and event.calendar_title is not None:
             self._prepared[path] = state
             self._controller.event_queue.put(
@@ -120,6 +138,40 @@ class SpeakerReviewFlow:
         )
         self._refresh()
         return True
+
+    def _complete_automatically(self, path: Path, aliases: dict[str, str], title: str) -> None:
+        try:
+            if aliases:
+                self._controller.confirm_speaker_aliases(path, aliases)
+            else:
+                self._controller.keep_speaker_labels(path)
+        except Exception as exc:
+            LOGGER.warning(
+                "Automatic speaker assignment save failed error_type=%s", type(exc).__name__
+            )
+            self._controller.event_queue.put(
+                NotifyEvent(
+                    "Could not save speaker assignments",
+                    title,
+                    action="open_meeting",
+                    action_label="Open",
+                    meeting_directory=path,
+                )
+            )
+            return
+        self._controller.event_queue.put(
+            NotifyEvent(
+                "Transcript ready",
+                title,
+                action="open_meeting",
+                action_label="Open",
+                meeting_directory=path,
+            )
+        )
+        if self._controller.notes_available:
+            self._generate_and_offer(path)
+        else:
+            self._after_review(path)
 
     def _generate_and_offer(self, path):
         try:

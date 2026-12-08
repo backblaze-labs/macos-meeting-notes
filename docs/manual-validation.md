@@ -192,9 +192,12 @@ Pass criteria after successful transcription:
 1. In **Configuration › Calendar...**, save canonical names, Calendar match
    aliases/emails, and optional role/topics descriptions, then restart. Configure
    Notes with the existing Anthropic key if it is not enabled.
-2. Record a Calendar-backed meeting whose candidates all match the roster. After
-   transcription, verify that the actionable **Transcript ready** notification
-   arrives only after speaker proposals or a manual fallback have been prepared.
+2. With a Calendar-backed recording, verify that fully assigned speakers are
+   saved automatically and **Transcript ready** offers **Open**. Repeat with
+   one missing name and a unique eligible attendee. Verify that the last name
+   is filled in and enabled Notes start. With several unused attendees, verify
+   that the last speaker keeps its original label. Use a recording with two
+   or more unnamed speakers for the remaining manual review checks.
 3. Click **Review Speakers**. Verify that it opens the prepared state without a
    new provider request. Accepted proposals say **Suggested by Claude Haiku**
    and show supporting quotes. Cancel and verify that aliases/status and Notes
@@ -202,9 +205,9 @@ Pass criteria after successful transcription:
 4. Choose **Confirm Names**, or **Keep Speaker Labels** for unknown names. Verify
    Notes starts only after that action. A historical **Debugging › Correct
    Speakers** action prepares on demand and permits one later correction.
-5. Repeat with an unknown attendee, Notes paused before review opens, or an
-   empty/error response. Manual controls must remain available without inferred
-   selections. A failed response shows a sanitized fallback reason. Reopening
+5. With at least two unnamed voices, repeat with an unknown attendee, Notes
+   paused before review opens, or an empty/error response. Manual controls
+   must remain available without inferred selections. A failed response shows a sanitized fallback reason. Reopening
    unchanged review reuses that fallback; restart clears the prepared cache.
 6. Change the transcript while preparation is pending. Verify current labels
    are reloaded on a worker before display, without a provider call on the UI

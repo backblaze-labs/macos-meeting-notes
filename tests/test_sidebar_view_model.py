@@ -128,8 +128,6 @@ def test_sidebar_snapshot_idle_empty(tmp_path: Path) -> None:
 
 
 def test_pending_speaker_review_shows_as_a_debugging_task(tmp_path: Path) -> None:
-    # Manual speaker review is the default flow, so a diarized transcript that
-    # is not yet confirmed appears under Pending Meeting Tasks.
     app = _build_populated_app(tmp_path)
     meeting = recent_meeting(tmp_path, 1, "Standup")
     app.controller.pending_processing_tasks = lambda: [
@@ -139,6 +137,25 @@ def test_pending_speaker_review_shows_as_a_debugging_task(tmp_path: Path) -> Non
     labels = flatten_view_model(app.view_model)
     assert "Pending Meeting Tasks (1)" in labels
     assert "2026-06-11 09:00 · Review speakers · Standup" in labels
+
+
+def test_pending_speaker_preparation_does_not_offer_review(tmp_path: Path) -> None:
+    from meeting_memory.types.events import TranscriptReady
+    from meeting_memory.types.meeting import MeetingRef
+
+    app = _build_populated_app(tmp_path)
+    meeting = recent_meeting(tmp_path, 1, "Standup")
+    app.controller.pending_processing_tasks = lambda: [
+        ProcessingTask(meeting, "speaker_review", "review_speakers", "waiting", "Review speakers")
+    ]
+
+    class PendingWorker:
+        def start(self):
+            pass
+
+    app.controller.thread_factory = lambda **_: PendingWorker()
+    app.handle_event(TranscriptReady(MeetingRef(meeting.slug, "Standup", meeting.directory)))
+    assert "Pending Meeting Tasks (0)" in flatten_view_model(app.view_model)
 
 
 def test_kept_label_meetings_offer_a_speaker_correction(tmp_path: Path) -> None:

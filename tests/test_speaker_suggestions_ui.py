@@ -1,4 +1,4 @@
-"""Speaker proposal presentation requires explicit confirmation."""
+"""Prepared speaker proposals in manual review."""
 
 import sys
 from dataclasses import replace
@@ -148,7 +148,11 @@ def test_main_thread_drops_proposals_if_review_changed_since_worker(monkeypatch,
 def test_preparation_finishes_before_notification_and_click_reuses_result(monkeypatch, tmp_path):
     from meeting_memory.types.meeting import MeetingRef
 
-    state = replace(_state(tmp_path), speaker_suggestions={"Speaker A": "Alex"})
+    state = replace(
+        _state(tmp_path),
+        speaker_labels=("Speaker A", "Speaker B", "Speaker C"),
+        speaker_suggestions={"Speaker A": "Alex"},
+    )
     controller = SimpleNamespace(
         event_queue=Mock(),
         thread_factory=Mock(),
@@ -217,7 +221,11 @@ def test_click_during_preparation_waits_for_same_worker(monkeypatch, tmp_path):
 def test_cached_proposals_are_hidden_when_notes_pauses_before_click(monkeypatch, tmp_path):
     from meeting_memory.types.meeting import MeetingRef
 
-    state = replace(_state(tmp_path), speaker_suggestions={"Speaker A": "Alex"})
+    state = replace(
+        _state(tmp_path),
+        speaker_labels=("Speaker A", "Speaker B", "Speaker C"),
+        speaker_suggestions={"Speaker A": "Alex"},
+    )
     allowed = [True]
     controller = SimpleNamespace(
         event_queue=Mock(),

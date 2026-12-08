@@ -54,12 +54,12 @@ that competes with the user's meeting.
   icon opens a normal menu with Start Recording, and Calendar reveals the
   panel for an upcoming meeting while the status-bar timer keeps recording
   state visible after the panel hides.
-- Require user-confirmed speaker identities before Notes. Prepare Claude Haiku
-  suggestions for named Calendar attendees, using optional saved profiles, before
-  offering Review Speakers. An unknown attendee does not block other suggestions.
-  A unique remaining match may be proposed by elimination with an explicit review
-  clue; unresolved or ambiguous assignments remain manual. Opening prepared
-  review reuses its result, and Notes preserve the reviewed identities.
+- Prepare Claude Haiku suggestions for named Calendar attendees using optional
+  saved profiles. Save the names and start enabled Notes automatically when at
+  most one speaker remains unidentified. Assign the final voice to the unique
+  eligible attendee by elimination or keep its original label if the name
+  is uncertain. Offer Review Speakers when two or more voices need names.
+  Opening prepared review reuses its result, and Notes preserve the saved identities.
 Speaker proposal diagnostics are retained locally in
 `~/Library/Logs/meeting-memory/app.log`: the meeting folder name, proposed
 label/name, evidence quote (up to 2,000 characters, with truncation marked), and

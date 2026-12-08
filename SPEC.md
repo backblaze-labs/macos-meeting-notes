@@ -516,14 +516,17 @@ joining. Display turns MUST NOT be split at an arbitrary character limit; raw AS
 segments and word timing MUST remain unchanged.
 
 **REQ-F4-04** Speaker labels produced by the selected backend (e.g. "Speaker A",
-"Speaker B") MUST be preserved until the user either confirms local
-`speaker_aliases` or explicitly confirms that the detected labels should be
-kept. Keeping labels MUST leave `speaker_aliases` empty, set `speaker_status`
-to `confirmed`, and MUST NOT prevent Notes generation. The application MUST
-prepare review in a background worker after successful
-transcription, before offering the actionable Transcript ready notification.
-It MAY fetch unconfirmed Claude Haiku name suggestions during preparation,
-but MUST NOT apply them or start Notes without explicit user confirmation.
+"Speaker B") MUST be preserved until a local speaker assignment is saved or
+the detected labels are kept. Keeping all labels MUST leave `speaker_aliases`
+empty, set `speaker_status` to `confirmed`, and allow Notes generation. The
+application MUST prepare assignments in a background worker after successful
+transcription, before sending the Transcript ready notification. It MAY fetch
+Claude Haiku suggestions during preparation. For a newly completed transcript,
+validated suggestions MUST be saved automatically when at most one substantive
+speaker is unnamed. The app MUST fill the final name when existing assignments
+leave exactly one eligible unused attendee in the resolved candidate list.
+Otherwise it MUST preserve the last label. Review Speakers MUST be offered
+when two or more substantive speakers still need names.
 Historical Review Speakers or Correct Speakers actions MUST prepare on demand.
 Clicking or reopening a prepared review MUST reuse its result, including an
 empty/error manual fallback, without another provider request. A click during
@@ -551,13 +554,13 @@ evidence quote spoken by that label, reject ambiguous duplicate assignments,
 and preserve existing manual selections. Proposals MUST distinguish direct
 identification from elimination. Elimination MAY propose a single remaining
 candidate only after all other candidates receive validated direct matches and
-only one substantive speaker label remains. The conversation MUST support that
-remaining identity; equal counts alone are insufficient. Unknown fragments MUST
-NOT be assigned by elimination, and extra labels or silent invitees MUST NOT
-force an assignment. The review MUST mark elimination explicitly and show a
-real same-label utterance as a clue rather than direct identity evidence.
-Missing or invalid proposals, paused
-Notes, and provider failures MUST leave manual review available. ASR confidence
+only one substantive speaker label remains. Provider elimination proposals
+MUST have supporting conversation context. Local elimination after preparation
+uses the unique unused attendee and preserves the diarized label when a single
+eligible name is unavailable. Unknown fragments MUST stay unchanged. The review
+MUST mark any provider elimination proposal explicitly and show a real same-label
+utterance. Missing or invalid proposals, paused Notes, and provider failures
+follow the same unassigned-speaker threshold. ASR confidence
 MUST NOT be presented as speaker identity confidence. Prepared reviews and successful proposals MAY
 be cached only in memory, bound to transcript text, labels, candidates, review
 status/aliases, provider ID for local invalidation, and relevant roster context.
@@ -695,17 +698,17 @@ successful transcriptions MUST remain terminal.
 ### F5: Summarization
 
 **REQ-F5-01** When Notes is `ready`, summarization MUST start automatically
-after UI speaker review confirms `speaker_status`, whether the user assigns
-names or explicitly keeps the detected labels. When Notes is unavailable,
+after `speaker_status` is confirmed by automatic assignment or manual review.
+When Notes is unavailable,
 the reviewed transcript MUST remain complete and the Notes state MUST offer
 setup/retry without blocking it. `meeting-memory summarize <meeting-folder>`
 MUST remain available as a manual backfill/retry command for confirmed
 transcripts.
 
-**REQ-F5-07** Speaker review MUST be the single identity-confirmation flow.
-The former Automatic Notes from Calendar attendees toggle MUST be absent, and
-its saved `NSUserDefaults` flag MUST be ignored. No automatic mode may confirm
-labels or bypass review. A transcript confirmed with kept labels MUST accept
+**REQ-F5-07** Automatic assignment and manual review MUST use the same local
+speaker confirmation and Notes flow. The former Automatic Notes from Calendar
+attendees toggle MUST be absent and its saved `NSUserDefaults` flag ignored.
+A transcript confirmed with kept labels MUST accept
 one later full alias map (REQ-F4-04), listed under **Debugging › Correct
 Speakers**, after which Notes regenerate. The configured Notes model MUST
 remain independent of the fixed speaker-identification model.
@@ -936,13 +939,15 @@ background speaker-review preparation and wait for typed `SpeakerReviewReady`
 before sending this separate macOS notification:
 
 - Title: `"Transcript ready"`
-- Body: `"<meeting-title> · review speakers"`
-- Action button: `"Review Speakers"`, opens the cached prepared review
+- When at least two substantive speakers need names, the body is
+  `"<meeting-title> · review speakers"` and **Review Speakers** opens the cached review.
+- After successful automatic assignment, the body is `"<meeting-title>"` and
+  **Open** reveals the meeting folder.
 
-Preparation MUST finish with proposals or a manual fallback before the action
-is offered. Empty or failed proposals MUST NOT trigger another provider request
-when the notification is clicked. Notes generation requires explicit speaker confirmation; successful generation
-updates local state silently.
+Preparation MUST finish before Review Speakers appears in the notification or
+the pending tasks menu. Clicking a prepared review MUST reuse its result,
+including empty or failed proposals. Notes generation follows saved speaker
+confirmation and successful generation updates local state silently.
 
 **REQ-F9-02** Recording-save state updates and actionable transcript-ready
 notifications MUST be independent of Backup state or completion.
@@ -1239,16 +1244,17 @@ Tray main thread → refresh local state silently      ← first value is comple
         │     └── Selected backend: Local decode/infer or consented AssemblyAI upload/poll
         │           └── event_queue.put(TranscriptReady) on success
         │                 └── background SpeakerReviewFlow.prepare
-        │                       └── SpeakerReviewReady → cache review on main thread
-        │                             └── notify("Transcript ready", "Review Speakers")
+        │                       └── SpeakerReviewReady → resolve assignments
+        │                             ├── At most one unnamed: save and notify with Open
+        │                             └── Two or more unnamed: offer Review Speakers
         │           └── event_queue.put(TranscriptionFailed) on failure
         └── Backup ready? enqueue pending job
               └── capture revision R/snapshot → upload → compare current R
 
-[User confirms speaker aliases or explicitly keeps detected labels]
+[Automatic assignment or manual speaker review]
         │
         ▼
-Tray speaker review relabels transcript.md       ← local deterministic rewrite
+Tray saves speaker confirmation in transcript.md   ← local deterministic rewrite
         │
         ▼
 Tray starts notes generation automatically

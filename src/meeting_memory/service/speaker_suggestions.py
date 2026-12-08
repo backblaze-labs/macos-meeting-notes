@@ -63,6 +63,8 @@ class SpeakerSuggestionLoader:
                 and set(state.speaker_labels) <= {turn.label for turn in state.speaker_utterances}
             ),
         )
+        if request.allow_elimination:
+            state = replace(state, elimination_candidates=tuple(person.name for person in people))
         key = (str(state.transcript_path), review_identity(state), request.people)
         with self._lock:
             cached = self._cache.get(key)
@@ -188,6 +190,26 @@ def validate_suggestions(
             and remaining_labels == {item.label}
         )
     )
+
+
+def automatic_speaker_aliases(state: SpeakerReviewState) -> dict[str, str] | None:
+    """Return aliases for a new transcript, or None when several voices need review."""
+    labels = tuple(label for label in state.speaker_labels if not is_unknown_speaker(label))
+    names = state.speaker_suggestions | state.speaker_aliases
+    aliases = {
+        label: names[label] for label in labels if names.get(label) and names[label] != label
+    }
+    remaining = set(labels) - aliases.keys()
+    if len(remaining) > 1:
+        return None
+    if remaining and aliases:
+        (label,) = remaining
+        used_names = {name.casefold() for name in aliases.values()}
+        candidates = [
+            name for name in state.elimination_candidates if name.casefold() not in used_names
+        ]
+        aliases[label] = candidates[0] if len(candidates) == 1 else label
+    return aliases
 
 
 def review_identity(state: SpeakerReviewState) -> tuple:

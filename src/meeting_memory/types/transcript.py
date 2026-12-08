@@ -86,6 +86,7 @@ class SpeakerReviewState:
     speaker_utterances: tuple[SpeakerUtterance, ...] = ()
     transcription_provider: str | None = None
     transcription_attempt_id: str | None = None
+    elimination_candidates: tuple[str, ...] = ()
 
 
 def is_unknown_speaker(label: str) -> bool:

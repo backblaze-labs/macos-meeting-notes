@@ -52,6 +52,7 @@ class DebuggingActions:
     retry_failed_processing: Callable[[], None]
     run_diagnostics: Callable[..., None]
     send_test_notification: Callable[..., None]
+    speaker_review_in_progress: Callable[[Path], bool] = lambda _path: False
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,7 +166,12 @@ def _recent_section(controller: TrayController) -> SectionView:
 def _processing_section(controller: TrayController, actions: DebuggingActions) -> SectionView:
     """Meetings waiting on speaker review or Notes (SPEC F8, Debugging submenu)."""
 
-    tasks = controller.pending_processing_tasks()
+    tasks = [
+        task
+        for task in controller.pending_processing_tasks()
+        if task.action != "review_speakers"
+        or not actions.speaker_review_in_progress(task.meeting.directory)
+    ]
     return SectionView(
         title=menu.processing_header_label(len(tasks)),
         rows=_task_rows(tasks, actions),

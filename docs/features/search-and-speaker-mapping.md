@@ -49,8 +49,7 @@ processed.
   confirmed names.
 - Calendar attendees populate `speaker_candidates` as hints. Attendees are
   shown by Calendar full name, except aliases explicitly configured in
-  `KNOWN_SPEAKERS` when the attendee name or email matches. The tray asks for
-  explicit speaker review after every transcription (`transcription.md`).
+  `KNOWN_SPEAKERS` when the attendee name or email matches.
 - After transcription, a worker prepares review before the actionable
   **Transcript ready** notification. It fetches proposed names for named
   Calendar candidates, using local roster descriptions when available. A missing
@@ -68,8 +67,8 @@ processed.
   supplies anonymous diarization labels; it does not identify people. Local
   transcription does not disable these optional Anthropic requests.
 - Proposed names preselect the existing controls and show exact supporting
-  quotes spoken by that label. Users must verify and confirm them. Existing
-  manual selections take precedence; Cancel changes no meeting files.
+  quotes spoken by that label. Existing manual selections take precedence.
+  Cancel changes no meeting files.
 - After validated direct matches leave one candidate and one substantive speaker,
   Haiku may propose the remaining name by elimination when context supports it.
   The review marks **By elimination (verify)** beside a same-speaker utterance.
@@ -81,16 +80,17 @@ processed.
   reasoning, with fixed Haiku 5.5 low effort. Output-limit responses are rejected
   before JSON parsing and expose a sanitized incomplete-response fallback. This
   does not change the Notes or topic-description response budget or add retries.
-- Unresolved assignments, insufficient evidence, ambiguous duplicates, paused Notes,
-  and provider failures retain manual review. Partial proposals may leave
-  speakers unresolved; every invited person need not have spoken.
+- New transcripts save assignments automatically when at most one voice needs
+  a name. The app assigns the unique unused eligible attendee to the final
+  voice, or preserves its original label if the name is uncertain. Two or more
+  unnamed speakers trigger manual review.
 - Prepared reviews, including empty/error manual fallbacks, are cached only
   for the app session. Canceling and reopening unchanged review makes no new
   API request. Successful proposals are bound to transcript and relevant roster
   context; changed review identity reloads on a worker before display. Restart
   clears these caches. Notes pause also suppresses cached proposals.
-- Confirm Names or Keep Speaker Labels starts Notes from those reviewed
-  identities. Notes receive no Calendar prefix and must not infer anonymous
+- Automatic assignment, Confirm Names, and Keep Speaker Labels start enabled
+  Notes from the saved identities. Notes receive no Calendar prefix and must not infer anonymous
   speaker names independently; explicitly named task recipients remain allowed.
 - Confirmed relabeling remains local deterministic code. The proposal request
   does not change local aliases or the provider's diarized transcript. The CLI
