@@ -56,14 +56,18 @@ class HelperStatus:
             return
         warnings = diagnostic_warnings(diagnostics, final=event_name == "stopped")
         with self._lock:
+            previous_codes = {warning.code for warning in self._active_warnings}
             self._active_warnings = warnings
-            known = set(self._warning_codes)
             for warning in warnings:
-                if warning.code in known:
-                    continue
-                known.add(warning.code)
-                self._warning_codes.append(warning.code)
-                self._pending_warnings.append(warning)
+                if warning.code not in self._warning_codes:
+                    self._warning_codes.append(warning.code)
+                    self._pending_warnings.append(warning)
+                elif (
+                    warning.code == "system_silent"
+                    and warning.code not in previous_codes
+                    and event_name == "health"
+                ):
+                    self._pending_warnings.append(warning)
             if event_name == "stopped":
                 self._final_diagnostics = diagnostics.with_warning_state(
                     tuple(warning.code for warning in warnings),
@@ -166,6 +170,8 @@ def _source_stalled(source: CaptureSourceDiagnostics, elapsed_seconds: float) ->
 
 
 def _source_is_silent(source: CaptureSourceDiagnostics, elapsed_seconds: float) -> bool:
+    if source.silence_seconds is not None:
+        return source.callbacks > 0 and source.silence_seconds >= SOURCE_SILENCE_GRACE_SECONDS
     return (
         source.callbacks > 0
         and source.peak <= SOURCE_SILENCE_PEAK
@@ -179,8 +185,7 @@ def _silent_source_warning(source: CaptureSourceDiagnostics) -> CaptureHealthWar
             code="system_silent",
             message=(
                 "No system audio has been detected for 90 seconds. "
-                "If the call is intentionally quiet, you can ignore this; "
-                "otherwise verify Zoom output."
+                "If you can hear someone speaking, stop and restart the recording."
             ),
         )
     return CaptureHealthWarning(

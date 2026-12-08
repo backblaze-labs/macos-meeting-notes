@@ -446,13 +446,17 @@ or contiguous burst of frames during mixing, the tray MUST show a warning and
 send a notification with a Stop action. A discard is material only after at
 least 1,600 frames and either a one-percent captured-frame ratio or one
 contiguous 1,600-frame run; isolated resampling-rounding trims MUST NOT warn.
-An expected source that continues to arrive at a zero peak for 90 seconds MUST
-also warn. A live warning MUST clear after its condition recovers.
+An expected source that continues to arrive without signal for 90 seconds MUST
+also warn. For system audio, count consecutive seconds since its most recent
+signal or since capture began if no signal has arrived. A live warning MUST
+clear after its condition recovers. A subsequent system-silence episode MUST
+produce a new live notification.
 
 **REQ-F3-13** Every successfully stopped native recording MUST retain final
 per-source diagnostics in its recovery index and schema-v2 transcript metadata,
 including callback count, captured frames, peak level, total discarded frames,
-largest contiguous discarded run, and first/last callback timing. It MUST also
+largest contiguous discarded run, and first/last callback timing. System audio
+also retains the duration of its current silence. The diagnostics MUST also
 retain bounded, name-only default input/output route changes with their elapsed
 offsets. Unresolved warnings MUST determine final capture status; resolved
 warnings MUST remain in bounded warning history without causing a final warning

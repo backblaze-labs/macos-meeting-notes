@@ -19,6 +19,7 @@ class CaptureSourceDiagnostics:
     largest_discarded_run: int = 0
     first_callback_seconds: float | None = None
     last_callback_seconds: float | None = None
+    silence_seconds: float | None = None
 
     def __post_init__(self) -> None:
         if self.name not in {"system", "microphone"}:
@@ -37,12 +38,16 @@ class CaptureSourceDiagnostics:
             raise ValueError("largest discarded run cannot exceed total discarded frames")
         if not math.isfinite(self.peak) or self.peak < 0:
             raise ValueError("capture source peak must be finite and non-negative")
-        for value in (self.first_callback_seconds, self.last_callback_seconds):
+        for value in (
+            self.first_callback_seconds,
+            self.last_callback_seconds,
+            self.silence_seconds,
+        ):
             if value is not None and (not math.isfinite(value) or value < 0):
-                raise ValueError("capture callback time must be finite and non-negative")
+                raise ValueError("capture source timing must be finite and non-negative")
 
     def to_payload(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "callbacks": self.callbacks,
             "frames": self.frames,
             "peak": round(self.peak, 6),
@@ -51,6 +56,9 @@ class CaptureSourceDiagnostics:
             "first_callback_seconds": _rounded(self.first_callback_seconds),
             "last_callback_seconds": _rounded(self.last_callback_seconds),
         }
+        if self.silence_seconds is not None:
+            payload["silence_seconds"] = _rounded(self.silence_seconds)
+        return payload
 
     @classmethod
     def from_payload(cls, name: str, payload: object) -> CaptureSourceDiagnostics:
@@ -67,6 +75,7 @@ class CaptureSourceDiagnostics:
                 payload.get("first_callback_seconds")
             ),
             last_callback_seconds=_optional_nonnegative_float(payload.get("last_callback_seconds")),
+            silence_seconds=_optional_nonnegative_float(payload.get("silence_seconds")),
         )
 
 

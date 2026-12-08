@@ -119,7 +119,9 @@ Never rely on color alone to communicate state. Keep motion minimal and honor
 the system's reduced-motion preference wherever custom motion is introduced.
 
 Notifications are reserved for failures and requests for user input, such as
-speaker review or recording reminders. Successful recording saves, screenshots,
+speaker review or recording reminders. System audio that goes silent for 90
+seconds during a recording triggers an alert, including after earlier capture
+or after recovery from a previous silence warning. Successful recording saves, screenshots,
 audio mode changes, and Notes generation update the app silently. The explicit
 Test Notification action remains available for checking delivery.
 Calendar polling alerts require three consecutive failed polls. Each outage

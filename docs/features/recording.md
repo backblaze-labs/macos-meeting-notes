@@ -49,10 +49,11 @@ workers and emit typed events for the tray main thread to render.
 - The helper reports callback, frame, peak, total discard, largest contiguous
   discard, and timing counters every five seconds. Missing or stalled sources
   warn after ten seconds; either expected source that arrives with no signal
-  warns after 90 seconds so a normal quiet call start does not create a false
-  completion warning. A warning adds `⚠︎` to the timer and Stop label, sends a macOS
-  notification with a Stop action, and clears from the live UI if the source
-  recovers.
+  warns after 90 seconds. System audio reports consecutive time without signal,
+  measured from its most recent signal or from the start of capture. A warning
+  adds `⚠︎` to the timer and Stop label, sends a macOS notification with a Stop
+  action, and clears from the live UI if the source recovers. A new system-audio
+  silence episode can notify again after recovery.
 - Full Meeting watches the default macOS input and output while it records. A
   route change (for example, speakers to AirPods) is saved in final capture
   diagnostics, shown immediately as a macOS warning, and refreshes the active
