@@ -424,14 +424,16 @@ changing the stored candidates or review identity.
 
 The tray intercepts `TranscriptReady` and starts `SpeakerReviewFlow.prepare`
 on a worker. Typed `SpeakerReviewReady` returns to the main thread, which
-re-reads local identity, caches the prepared review (including empty/error
-fallbacks), and offers the actionable Transcript ready notification. A click
-uses that cache or joins an existing worker. Historical Debugging review
+re-reads local identity and saves the assignments when at most one substantive
+speaker needs a name. The last name comes from the unique unused resolved
+candidate when available. Otherwise the diarized label stays. With two or more
+unnamed speakers, the tray caches the prepared review and offers Review
+Speakers. A click uses that cache or joins an existing worker. Historical Debugging review
 prepares on demand. Changed transcript identity triggers worker reload before
 display. Canceling and reopening the same review makes no new provider request.
 Notes pause applies to both requests and cached proposals.
 
-Only explicit Confirm Names or Keep Speaker Labels permits Notes. Runtime
+Automatic assignment and manual review share the local confirmation path. Runtime
 Notes send the reviewed body without a Calendar prefix. A fixed identity
 contract in `config/defaults.py` prevents the configured Notes model from
 reinferring anonymous identities; explicitly named task recipients remain

@@ -122,9 +122,7 @@ class RumpsTrayApp:
         self.menu_items: StatusMenuItems | None = None
         self.open_url = webbrowser.open  # swapped out by tests
         self.recording_health = RecordingHealthMonitor(controller.recorder, controller.event_queue)
-        self.audio_mode_menu = AudioModeMenu(
-            self.rumps, self.controller, on_change=self.refresh_sidebar
-        )
+        self.audio_mode_menu = AudioModeMenu(self.rumps, controller, on_change=self.refresh_sidebar)
         if configuration_surface is None:
             configuration_surface = ConfigurationSurfaceCoordinator(
                 controller.event_queue.put, prompt_settings=controller.settings
@@ -142,6 +140,7 @@ class RumpsTrayApp:
             on_change=self.refresh_sidebar,
         )
         self.refresh_sidebar()
+
     def run(self) -> None:
         if self.screenshot_hotkey is not None:
             self.screenshot_hotkey.install()
@@ -170,6 +169,7 @@ class RumpsTrayApp:
                 retry_failed_processing=self.retry_transcriptions,
                 run_diagnostics=self.run_diagnostics,
                 send_test_notification=self.send_test_notification,
+                speaker_review_in_progress=self.speaker_review.is_preparing,
             ),
         )
         self.sidebar.rebuild(self.view_model)

@@ -31,7 +31,7 @@ work.
 | **Transcription** | Produce a diarized `transcript.md`, Local by default | Recording Core; Local needs native Apple Silicon macOS, Metal, runtime, and prepared weights; AssemblyAI needs network, explicit selection, consent, and key | No |
 | **Backup** | Copy owned meeting artifacts to B2 | Local artifact, network, B2 destination credentials | No |
 | **Calendar** | Detect meeting context and reminders | Network, Google credentials and OAuth grant | No |
-| **Notes** | Prepare unconfirmed speaker suggestions and produce derived `notes.md` after explicit speaker review | Completed transcript, network, Anthropic credential | No |
+| **Notes** | Prepare speaker suggestions and produce derived `notes.md` after speaker assignments are saved | Completed transcript, network, Anthropic credential | No |
 
 Recording Core is always present. Backup is optional and unconfigured on a
 fresh profile. Credentials are needed only when enabling Backup. The app MUST
@@ -351,17 +351,16 @@ on one log line. Raw provider responses and the full transcript are excluded.
 For direct identification, the prompt requires a concise quote showing the
 distinguishing identity signal rather than a generic acknowledgement.
 
-Suggestions require exact evidence from the indicated speaker. A proposal may
-use elimination only after validated direct matches leave one candidate and
-one substantive speaker, with supporting conversation context. The review marks
-the method explicitly; its same-speaker quote is a clue rather than direct
-identity evidence. Silent invitees, extra labels, and Unknown fragments must
-not force a match. Unknown is never assigned by elimination. Review caches
-remain in memory; diagnostic copies persist in the local log. Suggestions change
-no meeting artifacts until the user confirms names. Missing,
-unresolved, ambiguous, or failed proposals preserve manual review; ASR confidence
-does not measure speaker identity. Notes start only after Confirm Names or
-Keep Speaker Labels and preserve those reviewed identities. They receive no
+Direct suggestions require exact evidence from the indicated speaker. A provider
+elimination proposal also requires validated direct matches, one remaining
+candidate and label, and supporting conversation context. For newly transcribed
+meetings the app saves validated names when at most one substantive speaker
+is unnamed. It assigns the final name locally when the resolved candidate
+list leaves exactly one unused candidate and preserves the last label when a
+unique name is unavailable. Unknown fragments stay unchanged. Meetings with
+two or more unnamed speakers offer manual review. Review caches stay in memory
+and diagnostic copies persist in the local log. Notes start after speaker
+confirmation is saved and preserve the recorded identities. They receive no
 Calendar prefix, and a fixed identity contract forbids reinference from
 mentions or topics while allowing explicitly stated task recipients. The old
 automatic Notes preference is ignored.
