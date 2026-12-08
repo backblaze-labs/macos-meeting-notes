@@ -222,7 +222,9 @@ newline-delimited lifecycle events through `repo/native_audio.py`.
   final snapshot. `repo/native_audio_health.py` detects missing, stalled,
   persistently silent, or materially discarded source audio. Discard health
   distinguishes a contiguous loss from harmless distributed resampling trims,
-  and recovered conditions clear the tray warning. Final active warnings and
+  and recovered conditions clear the tray warning. The mixer reports consecutive
+  system-audio silence separately from its lifetime peak, so a past signal
+  cannot hide an ongoing silence. Final active warnings and
   bounded warning history are retained separately in the recovery index,
   `transcript.md`, and `app.log`.
 - The same helper first converts the completed WAV to M4A through

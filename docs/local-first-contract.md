@@ -211,6 +211,8 @@ capture_diagnostics: null | {elapsed_seconds, warnings, warning_history, route_c
 For new native recordings, `capture_diagnostics.sources` retains bounded
 callback, frame, peak, total/largest-contiguous discarded-frame, and first/last
 callback timing evidence for every source expected by the selected mode.
+The system source also retains its current `silence_seconds` duration.
+Historical records may omit this field.
 `warnings` contains only unresolved final conditions and determines
 `capture_status`; `warning_history` also retains conditions that recovered.
 `route_changes` records bounded, name-only default input/output snapshots when

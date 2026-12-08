@@ -16,6 +16,7 @@ final class TimelineMixer {
     private var capturedCallbacks: [Source: Int64] = [:]
     private var capturedFrames: [Source: Int64] = [:]
     private var capturedPeaks: [Source: Float] = [:]
+    private var lastSystemSignalArrival: Double?
     private var discardedFrames: [Source: Int64] = [:]
     private var currentDiscardedRuns: [Source: Int64] = [:]
     private var largestDiscardedRuns: [Source: Int64] = [:]
@@ -96,6 +97,10 @@ final class TimelineMixer {
             metrics["callbacks"] = capturedCallbacks[source] ?? 0
             metrics["frames"] = capturedFrames[source] ?? 0
             metrics["peak"] = capturedPeaks[source] ?? 0
+            if source == .system {
+                let lastSignal = max(startedAt, lastSystemSignalArrival ?? startedAt)
+                metrics["silence_seconds"] = max(0, now - lastSignal)
+            }
             metrics["discarded_frames"] = discardedFrames[source] ?? 0
             metrics["largest_discarded_run"] = largestDiscardedRuns[source] ?? 0
             metrics["first_callback_seconds"] = first.map { $0 as Any } ?? NSNull()
@@ -110,6 +115,9 @@ final class TimelineMixer {
         capturedFrames[source, default: 0] += Int64(samples.count)
         let peak = samples.reduce(Float.zero) { max($0, abs($1)) }
         capturedPeaks[source] = max(capturedPeaks[source] ?? 0, peak)
+        if source == .system, peak > 0.00001 {
+            lastSystemSignalArrival = arrivalSeconds
+        }
         firstArrivals[source] = firstArrivals[source] ?? arrivalSeconds
         lastArrivals[source] = arrivalSeconds
     }
